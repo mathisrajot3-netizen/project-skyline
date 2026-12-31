@@ -3,178 +3,333 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#071321">
-  <meta name="description" content="PROJECT SKYLINE — prototype de simulateur de vol 3D">
-  <link rel="manifest" href="manifest.webmanifest">
-  <title>PROJECT SKYLINE — Flight Sim</title>
+  <meta name="theme-color" content="#071522">
+  <meta name="description" content="PROJECT SKYLINE — prototype de simulateur de vol multi-écran.">
+  <title>PROJECT SKYLINE — Flight Simulator</title>
+  <link rel="manifest" href="./manifest.webmanifest">
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-    * { box-sizing: border-box; }
-    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#071321; color:#eef6ff; }
-    #scene { position:fixed; inset:0; width:100%; height:100%; display:block; }
-    .hud { position:fixed; inset:0; pointer-events:none; padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
-    .top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
-    .brand { background:#071321cc; border:1px solid #ffffff24; border-radius:12px; padding:9px 12px; backdrop-filter: blur(8px); }
-    .brand strong { display:block; letter-spacing:.12em; font-size:12px; }
-    .brand small { color:#9db5ca; font-size:10px; }
-    .readouts { text-align:right; background:#071321cc; border:1px solid #ffffff24; border-radius:12px; padding:8px 11px; font:12px/1.6 ui-monospace, monospace; backdrop-filter: blur(8px); }
-    .controls { pointer-events:auto; position:fixed; left:12px; right:12px; bottom:max(14px, env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:end; gap:10px; }
-    .cluster { display:flex; gap:8px; align-items:end; }
-    button { color:#eff7ff; background:#0b2035dc; border:1px solid #8bb9d855; border-radius:12px; padding:11px 13px; font-weight:650; font-size:12px; box-shadow:0 5px 20px #0005; touch-action:manipulation; }
-    button:active, button.active { background:#1b5b82; border-color:#9bdcff; }
-    .stick { width:116px; height:116px; border-radius:50%; border:1px solid #a9d8f755; background:#07132199; position:relative; touch-action:none; }
-    .nub { position:absolute; width:38px; height:38px; border-radius:50%; background:#9bdcffaa; border:2px solid #e6f8ff; left:39px; top:39px; box-shadow:0 0 18px #65caff77; }
-    .hint { position:fixed; left:50%; top:75px; transform:translateX(-50%); background:#071321bb; border:1px solid #ffffff24; border-radius:10px; padding:7px 10px; color:#c6d9e8; font-size:11px; white-space:nowrap; }
-    .status { position:fixed; left:50%; bottom:145px; transform:translateX(-50%); font-size:11px; color:#d5e8f7; background:#071321aa; padding:6px 9px; border-radius:8px; white-space:nowrap; }
-    @media (min-width:800px) { .controls { max-width:900px; margin:auto; } .stick { width:130px;height:130px; } .nub {left:45px;top:45px;} }
+    :root {
+      color-scheme: dark;
+      --bg:#071522; --panel:rgba(9,24,38,.91); --panel2:#10283b;
+      --line:rgba(164,205,225,.19); --text:#edf7fb; --muted:#9bb2c1;
+      --cyan:#5bd7ee; --green:#77dfb0; --amber:#f3c66e; --red:#ff8585;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; color:var(--text); background:var(--bg); }
+    button,select { font:inherit }
+    button { color:inherit; cursor:pointer }
+    .app { min-height:100vh; display:grid; grid-template-rows:auto 1fr auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:13px 20px; background:#081a29; border-bottom:1px solid var(--line); z-index:5 }
+    .brand { display:flex; align-items:center; gap:12px; min-width:0 }
+    .brand-mark { width:38px;height:38px;border:1px solid #5bd7ee;border-radius:11px;display:grid;place-items:center;color:var(--cyan);font-weight:900;letter-spacing:-2px }
+    h1 { margin:0; font-size:15px; letter-spacing:.16em }
+    .subtitle { color:var(--muted);font-size:11px;margin-top:3px;letter-spacing:.08em }
+    .header-right { display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end }
+    .pill { border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);font-size:11px }
+    .pill strong { color:var(--green);font-weight:700 }
+    select,.btn { border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#10283b;color:var(--text) }
+    .btn.primary { background:#126078;border-color:#2b9cb5 }
+    .btn:active { transform:translateY(1px) }
+    main { display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;padding:14px;min-height:0 }
+    .flight-area { min-width:0;display:grid;grid-template-rows:minmax(300px,1fr) auto;gap:12px }
+    .scene { position:relative;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:linear-gradient(#6ba5c4 0%,#c4d6d2 55%,#6e876c 56%,#354e3c 100%);min-height:340px }
+    #world { position:absolute;inset:0;width:100%;height:100%;display:block }
+    .scene-top { position:absolute;top:13px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;pointer-events:none }
+    .scene-tag { background:rgba(5,18,29,.72);border:1px solid rgba(255,255,255,.18);padding:8px 11px;border-radius:8px;font-size:11px;letter-spacing:.08em }
+    .center-reticle { position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);opacity:.55;pointer-events:none }
+    .center-reticle:before,.center-reticle:after { content:"";position:absolute;background:white }
+    .center-reticle:before { width:1px;height:26px;left:12px }
+    .center-reticle:after { height:1px;width:26px;top:12px }
+    .hud { position:absolute;bottom:14px;left:14px;display:flex;gap:7px;flex-wrap:wrap }
+    .hud-item { background:rgba(5,18,29,.8);border:1px solid rgba(255,255,255,.17);padding:8px 10px;border-radius:8px;min-width:76px }
+    .hud-item small { display:block;color:#a8c2d0;font-size:9px;letter-spacing:.12em }
+    .hud-item b { font-size:16px;font-variant-numeric:tabular-nums }
+    .scene-note { position:absolute;right:14px;bottom:14px;color:#eaf8ff;background:rgba(5,18,29,.68);padding:8px 10px;border-radius:8px;font-size:10px;max-width:230px;text-align:right }
+    .panel { background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0 }
+    .panel h2 { margin:0 0 12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#b8d2df }
+    .instruments { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px }
+    .instrument { border:1px solid var(--line);border-radius:10px;padding:10px;background:linear-gradient(145deg,#102b40,#091a29);min-width:0 }
+    .instrument .label { font-size:9px;letter-spacing:.13em;color:var(--muted) }
+    .instrument .value { font-size:clamp(17px,2.2vw,25px);font-weight:750;margin:5px 0 2px;font-variant-numeric:tabular-nums }
+    .instrument .unit { font-size:10px;color:var(--muted) }
+    aside { display:flex;flex-direction:column;gap:12px;min-width:0 }
+    .side-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px }
+    .side-actions .btn { text-align:left;font-size:12px }
+    .side-actions .btn.active { border-color:var(--cyan);background:#123d50 }
+    .status-line { display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:11px }
+    .status-line:last-child { border-bottom:0 }
+    .muted { color:var(--muted) }
+    .tutorial-step { border-left:2px solid var(--cyan);padding:2px 0 2px 11px;margin:9px 0;color:#d9e8ef;font-size:12px;line-height:1.45 }
+    .tutorial-step.done { border-color:var(--green);color:var(--green) }
+    .progress { height:5px;background:#193449;border-radius:99px;overflow:hidden;margin:10px 0 }
+    .progress span { display:block;height:100%;background:var(--cyan);width:0;transition:width .25s }
+    .footer { padding:9px 17px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:10px;flex-wrap:wrap }
+    .mobile-nav { display:none }
+    .page { display:none }
+    .page.active { display:block }
+    .page-switch { display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px }
+    .page-switch button { font-size:11px;padding:8px 10px }
+    .instrument-page-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px }
+    .big-instrument { padding:14px;border:1px solid var(--line);border-radius:12px;background:#0d2436 }
+    .big-instrument b { display:block;font-size:28px;margin-top:5px;font-variant-numeric:tabular-nums }
+    .gauge { height:6px;border-radius:9px;background:#1a3b50;margin-top:9px;overflow:hidden }
+    .gauge span { display:block;height:100%;background:var(--cyan) }
+    .hidden { display:none!important }
+    .modal-backdrop { position:fixed;inset:0;background:rgba(0,0,0,.68);display:grid;place-items:center;padding:18px;z-index:20 }
+    .modal { width:min(520px,100%);max-height:85vh;overflow:auto;background:#0a1c2b;border:1px solid #31546a;border-radius:16px;padding:20px;box-shadow:0 20px 70px #0009 }
+    .modal h2 { margin:0 0 8px }
+    .modal p { color:#b5c9d4;line-height:1.5;font-size:13px }
+    .modal-actions { display:flex;justify-content:space-between;gap:8px;margin-top:18px }
+    .touch-controls { display:none;gap:10px;justify-content:space-between;align-items:center }
+    .touch-pad { display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,38px);gap:4px }
+    .touch-pad button,.touch-throttle button { background:#15364b;border:1px solid #477087;border-radius:8px;touch-action:none }
+    .touch-pad button:nth-child(1){grid-column:2}.touch-pad button:nth-child(2){grid-column:1;grid-row:2}.touch-pad button:nth-child(3){grid-column:3;grid-row:2}.touch-pad button:nth-child(4){grid-column:2;grid-row:2}
+    .touch-throttle { display:flex;gap:5px }
+    .touch-throttle button { padding:12px;font-size:11px }
+    @media(max-width:900px) { main {grid-template-columns:1fr} aside {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))} aside .panel:last-child{grid-column:1/-1} }
+    @media(max-width:600px) {
+      header {padding:10px 12px}.subtitle{display:none} h1{font-size:12px}.pill{display:none}
+      main{padding:8px;gap:8px}.flight-area{grid-template-rows:minmax(250px,42vh) auto}.scene{min-height:250px}
+      .instruments{grid-template-columns:repeat(2,minmax(0,1fr))}
+      aside{display:flex}.footer{font-size:9px}.scene-note{max-width:150px}
+      .touch-controls{display:flex}.instrument-page-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
   </style>
 </head>
 <body>
-<canvas id="scene"></canvas>
-<div class="hud">
-  <div class="top">
-    <div class="brand"><strong>PROJECT SKYLINE</strong><small>FLIGHT SIM • PROTOTYPE 0.1</small></div>
-    <div class="readouts">
-      <div>IAS <span id="ias">000</span> kt</div>
-      <div>ALT <span id="alt">0000</span> ft</div>
-      <div>HDG <span id="hdg">000</span>°</div>
-      <div>THR <span id="thr">45</span>%</div>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">PS</div>
+      <div><h1>PROJECT SKYLINE</h1><div class="subtitle">FLIGHT SIMULATOR · PROTOTYPE 0.2</div></div>
     </div>
-  </div>
-  <div class="hint">Prototype de vol • vue extérieure</div>
+    <div class="header-right">
+      <span class="pill">ÉTAT <strong id="flightState">AU SOL</strong></span>
+      <label class="muted" for="difficulty" style="font-size:11px">MODE</label>
+      <select id="difficulty" aria-label="Niveau de simulation"><option value="beginner">Débutant</option><option value="realistic">Réaliste</option></select>
+      <button class="btn" id="openTutorial">Formation</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="flight-area">
+      <div class="scene">
+        <canvas id="world" aria-label="Vue extérieure simplifiée du Cessna 172"></canvas>
+        <div class="scene-top"><div class="scene-tag">LFPG · ENVIRONNEMENT DE DÉMONSTRATION</div><div class="scene-tag" id="cameraLabel">VUE EXTÉRIEURE</div></div>
+        <div class="center-reticle"></div>
+        <div class="hud">
+          <div class="hud-item"><small>IAS</small><b id="hudSpeed">0</b> <small>KT</small></div>
+          <div class="hud-item"><small>ALT</small><b id="hudAlt">0</b> <small>FT</small></div>
+          <div class="hud-item"><small>HDG</small><b id="hudHeading">090</b> <small>°</small></div>
+        </div>
+        <div class="scene-note" id="sceneNote">Avion stationné · puissance au ralenti</div>
+      </div>
+
+      <section class="panel" id="instrumentPanel">
+        <div class="page-switch">
+          <button class="btn active" data-page="flight">01 · VOL</button>
+          <button class="btn" data-page="navigation">02 · NAVIGATION</button>
+          <button class="btn" data-page="systems">03 · SYSTÈMES</button>
+        </div>
+        <div class="page active" id="page-flight">
+          <h2>Instruments principaux</h2>
+          <div class="instruments">
+            <div class="instrument"><div class="label">VITESSE IAS</div><div class="value" id="ias">0</div><div class="unit">nœuds</div></div>
+            <div class="instrument"><div class="label">ALTITUDE</div><div class="value" id="altitude">0</div><div class="unit">pieds</div></div>
+            <div class="instrument"><div class="label">CAP</div><div class="value" id="heading">090°</div><div class="unit">magnétique · simulé</div></div>
+            <div class="instrument"><div class="label">PUISSANCE</div><div class="value" id="throttle">0%</div><div class="unit">commande moteur</div></div>
+          </div>
+        </div>
+        <div class="page" id="page-navigation">
+          <h2>Navigation · données de démonstration</h2>
+          <div class="instrument-page-grid">
+            <div class="big-instrument"><span class="muted">AÉRODROME</span><b>LFPG</b><span class="muted">Paris-CDG · fictif dans ce prototype</span></div>
+            <div class="big-instrument"><span class="muted">PISTE ACTIVE</span><b>09</b><span class="muted">Orientation indicative</span></div>
+            <div class="big-instrument"><span class="muted">ROUTE</span><b>VFR</b><span class="muted">Navigation libre non connectée</span></div>
+            <div class="big-instrument"><span class="muted">DISTANCE</span><b>—</b><span class="muted">GPS à intégrer ultérieurement</span></div>
+          </div>
+        </div>
+        <div class="page" id="page-systems">
+          <h2>État des systèmes · simplifié</h2>
+          <div class="status-line"><span>Alimentation électrique</span><strong id="elecState">ACTIVE</strong></div>
+          <div class="status-line"><span>Moteur</span><strong id="engineState">AU RALENTI</strong></div>
+          <div class="status-line"><span>Train d'atterrissage</span><strong>FIXE</strong></div>
+          <div class="status-line"><span>Volets</span><strong>0° · MODÈLE SIMPLIFIÉ</strong></div>
+          <div class="status-line"><span>Radio / ATC</span><strong class="muted">À DÉVELOPPER</strong></div>
+        </div>
+      </section>
+      <div class="touch-controls">
+        <div class="touch-pad">
+          <button data-control="pitchUp">▲</button><button data-control="rollLeft">◀</button><button data-control="rollRight">▶</button><button data-control="pitchDown">▼</button>
+        </div>
+        <div class="touch-throttle"><button data-control="throttleDown">− PUISS.</button><button data-control="throttleUp">+ PUISS.</button></div>
+      </div>
+    </section>
+
+    <aside>
+      <section class="panel">
+        <h2>Appareil sélectionné</h2>
+        <div style="font-size:18px;font-weight:750">Cessna 172</div>
+        <div class="muted" style="font-size:11px;margin:4px 0 12px">Monomoteur · aile haute · prototype de vol</div>
+        <div class="status-line"><span>Vue</span><strong id="viewStatus">Extérieure</strong></div>
+        <div class="status-line"><span>Manette</span><strong id="gamepadStatus">Recherche…</strong></div>
+        <div class="status-line"><span>Mode</span><strong id="modeStatus">Débutant</strong></div>
+      </section>
+      <section class="panel">
+        <h2>Commandes rapides</h2>
+        <div class="side-actions">
+          <button class="btn active" id="cameraBtn">Vue cockpit</button>
+          <button class="btn" id="powerBtn">Moteur ON/OFF</button>
+          <button class="btn" id="resetBtn">Réinitialiser</button>
+          <button class="btn" id="tutorialBtn">Découvrir l'avion</button>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>État du vol</h2>
+        <div class="status-line"><span>Puissance</span><strong id="powerReadout">0 %</strong></div>
+        <div class="status-line"><span>Assiette</span><strong id="pitchReadout">0°</strong></div>
+        <div class="status-line"><span>Inclinaison</span><strong id="rollReadout">0°</strong></div>
+        <div class="status-line"><span>Manette détectée</span><strong id="padReadout">NON</strong></div>
+      </section>
+    </aside>
+  </main>
+  <footer><span>PROJECT SKYLINE · BUILD 0.2 · SIMULATION EXPÉRIMENTALE</span><span>Modèle de vol simplifié — ne représente pas un avion réel</span></footer>
 </div>
-<div class="controls">
-  <div class="cluster">
-    <div class="stick" id="stick" aria-label="Commande de pilotage"><div class="nub" id="nub"></div></div>
-  </div>
-  <div class="cluster">
-    <button id="cam">VUE COCKPIT</button>
-    <button id="throttle">PUISSANCE +</button>
-    <button id="reset">REINITIALISER</button>
+
+<div class="modal-backdrop hidden" id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+  <div class="modal">
+    <div class="muted" style="font-size:10px;letter-spacing:.15em">FORMATION · CESSNA 172</div>
+    <h2 id="tutorialTitle">Bienvenue à bord</h2>
+    <p id="tutorialText">Cette découverte présente les commandes et les instruments du prototype. Elle ne constitue pas une formation aéronautique réelle.</p>
+    <div class="progress"><span id="tutorialProgress"></span></div>
+    <div class="tutorial-step" id="tutorialStep">Étape 1 / 4 · Repérer les instruments</div>
+    <div class="modal-actions"><button class="btn" id="skipTutorial">Passer</button><button class="btn primary" id="nextTutorial">Suivant</button></div>
   </div>
 </div>
-<div class="status" id="status">Manette : recherche… • Joystick tactile : tangage / roulis</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+
 <script>
 (() => {
-  const status = document.getElementById('status');
-  if (!window.THREE) { status.textContent = "Three.js indisponible : vérifie la connexion internet."; return; }
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x87b9d8);
-  scene.fog = new THREE.Fog(0x87b9d8, 650, 2600);
-  const camera = new THREE.PerspectiveCamera(68, innerWidth/innerHeight, .1, 5000);
-  const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('scene'), antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true;
-  scene.add(new THREE.HemisphereLight(0xd8efff, 0x536b42, 2.0));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-300,500,200); scene.add(sun);
-
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000,6000), new THREE.MeshStandardMaterial({color:0x557c4c, roughness:1}));
-  ground.rotation.x = -Math.PI/2; ground.position.y=-15; scene.add(ground);
-  // Runway and simple airport markings
-  const runway = new THREE.Mesh(new THREE.BoxGeometry(90,1,1600), new THREE.MeshStandardMaterial({color:0x303940, roughness:.95}));
-  runway.position.set(0,-14,0); scene.add(runway);
-  const stripeMat = new THREE.MeshBasicMaterial({color:0xf4f4e9});
-  for(let z=-700; z<780; z+=100){
-    const s = new THREE.Mesh(new THREE.BoxGeometry(2,.5,45), stripeMat); s.position.set(0,-13.3,z); scene.add(s);
-  }
-  for(const x of [-35,35]){
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(1,.5,1500), stripeMat); edge.position.set(x,-13.3,0); scene.add(edge);
-  }
-  // Distant low-poly hills
-  for(let i=0;i<38;i++){
-    const a=i/38*Math.PI*2, r=1100+(i%4)*120;
-    const h=90+(i%5)*28;
-    const hill=new THREE.Mesh(new THREE.ConeGeometry(130,h,5),new THREE.MeshStandardMaterial({color: i%2?0x668b5c:0x78966a}));
-    hill.position.set(Math.cos(a)*r,h/2-15,Math.sin(a)*r); scene.add(hill);
-  }
-  // Aircraft: stylized single-engine trainer, built from simple 3D meshes
-  const aircraft = new THREE.Group(); scene.add(aircraft);
-  const white = new THREE.MeshStandardMaterial({color:0xe9edf0, metalness:.18, roughness:.45});
-  const blue = new THREE.MeshStandardMaterial({color:0x1e5d91, metalness:.25, roughness:.4});
-  const dark = new THREE.MeshStandardMaterial({color:0x17232c, roughness:.5});
-  const fus = new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.35,15,12),white);
-  fus.rotation.x=Math.PI/2; aircraft.add(fus);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.05,3,12),blue); nose.rotation.x=-Math.PI/2; nose.position.z=-9; aircraft.add(nose);
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(27,.32,4.2),blue); wing.position.y=.2; aircraft.add(wing);
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(9,.22,2.1),white); tail.position.set(0,.35,6.1); aircraft.add(tail);
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(.25,3,2.2),blue); fin.position.set(0,1.55,6.2); aircraft.add(fin);
-  const prop = new THREE.Group(); prop.position.z=-10.3; aircraft.add(prop);
-  for(let i=0;i<2;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.22,4.2,.18),dark); blade.rotation.z=i*Math.PI/2; prop.add(blade);}
-  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(2.2,1.5,3.3),new THREE.MeshStandardMaterial({color:0x18394d, transparent:true, opacity:.72, metalness:.3, roughness:.15}));
-  cockpit.position.set(0,1.15,-1.7); aircraft.add(cockpit);
-  aircraft.position.set(0,65,260);
-
-  // Small cloud puffs
-  const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:.75});
-  for(let i=0;i<22;i++){
-    const g=new THREE.Group(); const x=(Math.random()-.5)*1800, y=180+Math.random()*180, z=(Math.random()-.5)*1800;
-    for(let j=0;j<5;j++){const p=new THREE.Mesh(new THREE.SphereGeometry(22+Math.random()*18,8,6),cloudMat);p.position.set((Math.random()-.5)*70,(Math.random()-.5)*25,(Math.random()-.5)*70);g.add(p);}
-    g.position.set(x,y,z);scene.add(g);
-  }
-
-  let pitch=0, roll=0, heading=0, throttle=45, speed=95, altitude=65, cockpitView=false;
-  let inputX=0,inputY=0;
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const state = { speed:0, altitude:0, heading:90, throttle:0, pitch:0, roll:0, engine:false, camera:"external", running:true, keys:{}, pad:false, tutorialStep:0 };
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const stick=document.getElementById('stick'), nub=document.getElementById('nub');
-  let pointer=null;
-  function setStick(e){
-    const r=stick.getBoundingClientRect(), dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
-    const max=r.width*.36, len=Math.hypot(dx,dy), k=Math.min(1,max/(len||1));
-    inputX=clamp(dx*k/max,-1,1); inputY=clamp(dy*k/max,-1,1);
-    nub.style.transform=`translate(${inputX*max}px,${inputY*max}px)`;
+  const steps=[
+    ["Repérer les instruments","La page VOL regroupe vitesse, altitude, cap et puissance. Utilise les onglets pour consulter les autres informations."],
+    ["Découvrir les commandes","La manette ou les touches fléchées commandent l'assiette et l'inclinaison. Les gâchettes peuvent agir sur la puissance selon la manette détectée."],
+    ["Comprendre la puissance","Le moteur doit être activé avant que la commande de puissance ait un effet. Dans ce prototype, l'avion commence immobile, au sol."],
+    ["Prêt à explorer","La formation est terminée. Tu peux tester les commandes et réinitialiser le vol à tout moment. La simulation reste volontairement simplifiée."]
+  ];
+  function setPage(name){
+    document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));
+    document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
   }
-  stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);setStick(e)});
-  stick.addEventListener('pointermove',e=>{if(pointer===e.pointerId)setStick(e)});
-  function release(){pointer=null;inputX=0;inputY=0;nub.style.transform='translate(0,0)'}
-  stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
-  document.getElementById('cam').onclick=()=>{cockpitView=!cockpitView;document.getElementById('cam').textContent=cockpitView?'VUE EXTERIEURE':'VUE COCKPIT'};
-  document.getElementById('throttle').onclick=()=>throttle=clamp(throttle+5,0,100);
-  document.getElementById('reset').onclick=()=>{pitch=roll=heading=0;throttle=45;altitude=65;aircraft.position.set(0,65,260);};
-  function gamepad(){
+  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+  $("difficulty").addEventListener("change",e=>{ $("modeStatus").textContent=e.target.value==="beginner"?"Débutant":"Réaliste"; });
+  function reset(){
+    Object.assign(state,{speed:0,altitude:0,heading:90,throttle:0,pitch:0,roll:0,engine:false,camera:"external"});
+    $("cameraLabel").textContent="VUE EXTÉRIEURE"; $("viewStatus").textContent="Extérieure"; $("cameraBtn").textContent="Vue cockpit";
+    $("sceneNote").textContent="Avion stationné · moteur arrêté"; $("flightState").textContent="AU SOL"; render();
+  }
+  $("resetBtn").addEventListener("click",reset);
+  $("powerBtn").addEventListener("click",()=>{state.engine=!state.engine;$("sceneNote").textContent=state.engine?"Moteur actif · puissance au ralenti":"Moteur arrêté";render();});
+  $("cameraBtn").addEventListener("click",()=>{state.camera=state.camera==="external"?"cockpit":"external";$("cameraLabel").textContent=state.camera==="cockpit"?"VUE COCKPIT · APERÇU":"VUE EXTÉRIEURE";$("viewStatus").textContent=state.camera==="cockpit"?"Cockpit":"Extérieure";$("cameraBtn").textContent=state.camera==="cockpit"?"Vue extérieure":"Vue cockpit";});
+  function showTutorial(){state.tutorialStep=0;updateTutorial();$("tutorialModal").classList.remove("hidden");}
+  function updateTutorial(){
+    const s=steps[state.tutorialStep];$("tutorialTitle").textContent=state.tutorialStep===3?"Formation terminée":"Découverte du Cessna 172";
+    $("tutorialText").textContent=s[1];$("tutorialStep").textContent=`Étape ${state.tutorialStep+1} / ${steps.length} · ${s[0]}`;
+    $("tutorialProgress").style.width=((state.tutorialStep+1)/steps.length*100)+"%";
+    $("nextTutorial").textContent=state.tutorialStep===steps.length-1?"Terminer":"Suivant";
+  }
+  $("openTutorial").addEventListener("click",showTutorial);$("tutorialBtn").addEventListener("click",showTutorial);
+  $("skipTutorial").addEventListener("click",()=>$("tutorialModal").classList.add("hidden"));
+  $("nextTutorial").addEventListener("click",()=>{if(state.tutorialStep<steps.length-1){state.tutorialStep++;updateTutorial();}else{$("tutorialModal").classList.add("hidden");}});
+  document.querySelectorAll("[data-control]").forEach(b=>{
+    const action=b.dataset.control;
+    const run=()=>{if(action==="pitchUp")state.pitch=clamp(state.pitch+1,-15,15);if(action==="pitchDown")state.pitch=clamp(state.pitch-1,-15,15);if(action==="rollLeft")state.roll=clamp(state.roll-2,-30,30);if(action==="rollRight")state.roll=clamp(state.roll+2,-30,30);if(action==="throttleUp")state.throttle=clamp(state.throttle+2,0,100);if(action==="throttleDown")state.throttle=clamp(state.throttle-2,0,100);};
+    b.addEventListener("pointerdown",e=>{e.preventDefault();run();render();});
+  });
+  window.addEventListener("keydown",e=>{state.keys[e.key.toLowerCase()]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();});
+  window.addEventListener("keyup",e=>state.keys[e.key.toLowerCase()]=false);
+  function pollGamepad(){
     const pads=navigator.getGamepads?navigator.getGamepads():[];
-    const p=[...pads].find(Boolean);
-    if(p){
-      inputX=p.axes[0]||0; inputY=p.axes[1]||0;
-      if(p.buttons[7]?.pressed) throttle=clamp(throttle+0.35,0,100);
-      if(p.buttons[6]?.pressed) throttle=clamp(throttle-0.35,0,100);
-      status.textContent="Manette détectée • stick gauche : pilotage • gâchettes : puissance";
-    } else status.textContent="Manette non détectée • connecte la DualShock 4 en Bluetooth";
+    const pad=Array.from(pads).find(Boolean);state.pad=!!pad;
+    $("gamepadStatus").textContent=pad?"Connectée":"Non détectée";$("padReadout").textContent=pad?"OUI":"NON";
+    if(pad){
+      const a=pad.axes||[], b=pad.buttons||[];
+      const dead=v=>Math.abs(v)<.08?0:v;
+      state.roll=clamp(dead(a[0]||0)*30,-30,30);
+      state.pitch=clamp(-dead(a[1]||0)*15,-15,15);
+      // DualShock 4 gâchettes analogiques : axes selon navigateur/manette; boutons L2/R2 souvent 6/7.
+      const l2=b[6]?.value??0, r2=b[7]?.value??0;
+      if(r2>.03||l2>.03)state.throttle=clamp(state.throttle+(r2-l2)*1.8,0,100);
+      if(b[0]?.pressed)state.camera="cockpit";
+      if(b[1]?.pressed)state.camera="external";
+    }
+    const keys=state.keys;
+    if(keys.arrowleft||keys.a)state.roll=clamp(state.roll-1.1,-30,30);
+    if(keys.arrowright||keys.d)state.roll=clamp(state.roll+1.1,-30,30);
+    if(keys.arrowup||keys.w)state.pitch=clamp(state.pitch+0.6,-15,15);
+    if(keys.arrowdown||keys.s)state.pitch=clamp(state.pitch-0.6,-15,15);
+    if(keys.q)state.throttle=clamp(state.throttle-1,0,100);
+    if(keys.e)state.throttle=clamp(state.throttle+1,0,100);
   }
   let last=performance.now();
-  function animate(now){
-    requestAnimationFrame(animate);
-    const dt=Math.min((now-last)/1000,.04);last=now; gamepad();
-    roll += (inputX*.85-roll)*Math.min(1,dt*2.7);
-    pitch += (-inputY*.55-pitch)*Math.min(1,dt*2.2);
-    heading += roll*dt*.22;
-    speed += ((throttle/100*180+35)-speed)*dt*.12;
-    altitude += pitch*speed*dt*.22;
-    altitude=clamp(altitude,8,12000);
-    aircraft.rotation.set(pitch,heading, -roll,'YXZ');
-    aircraft.position.y=altitude;
-    aircraft.position.x+=Math.sin(heading)*speed*dt*.8;
-    aircraft.position.z-=Math.cos(heading)*speed*dt*.8;
-    prop.rotation.z+=dt*(8+throttle*.3);
-    if(cockpitView){
-      camera.position.copy(aircraft.position).add(new THREE.Vector3(0,2.2,1.3).applyEuler(aircraft.rotation));
-      camera.quaternion.copy(aircraft.quaternion);
-      camera.rotateX(-.08);
-    } else {
-      const offset=new THREE.Vector3(0,9,29).applyEuler(aircraft.rotation);
-      camera.position.copy(aircraft.position).add(offset);
-      camera.lookAt(aircraft.position);
-    }
-    document.getElementById('ias').textContent=String(Math.round(speed)).padStart(3,'0');
-    document.getElementById('alt').textContent=String(Math.round(altitude*32.8)).padStart(4,'0');
-    document.getElementById('hdg').textContent=String((Math.round(heading*180/Math.PI)+360)%360).padStart(3,'0');
-    document.getElementById('thr').textContent=Math.round(throttle);
-    renderer.render(scene,camera);
+  function physics(dt){
+    pollGamepad();
+    if(!state.engine)state.throttle=Math.max(0,state.throttle-10*dt);
+    const mode=$("difficulty").value;
+    const acceleration=state.engine?state.throttle/100*(mode==="beginner"?5:3.4):0;
+    state.speed=clamp(state.speed+acceleration*dt-(state.speed>0?0.7*dt:0),0,115);
+    // Vol de démonstration : pas de modèle aérodynamique certifié.
+    if(state.speed>38){
+      state.altitude=clamp(state.altitude+state.pitch/15*(state.speed/115)*22*dt,0,6000);
+      state.heading=(state.heading+state.roll*dt*.16+360)%360;
+    }else state.altitude=Math.max(0,state.altitude-3*dt);
+    if(state.speed<1&&state.altitude===0) $("flightState").textContent="AU SOL";
+    else $("flightState").textContent=state.altitude>2?"EN VOL":"ROULAGE";
   }
-  requestAnimationFrame(animate);
-  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  function render(){
+    const vals={ias:Math.round(state.speed),altitude:Math.round(state.altitude),heading:String(Math.round(state.heading)%360).padStart(3,"0")+"°",throttle:Math.round(state.throttle)+"%"};
+    $("ias").textContent=vals.ias;$("altitude").textContent=vals.altitude;$("heading").textContent=vals.heading;$("throttle").textContent=vals.throttle;
+    $("hudSpeed").textContent=vals.ias;$("hudAlt").textContent=vals.altitude;$("hudHeading").textContent=String(Math.round(state.heading)%360).padStart(3,"0");
+    $("powerReadout").textContent=vals.throttle;$("pitchReadout").textContent=Math.round(state.pitch)+"°";$("rollReadout").textContent=Math.round(state.roll)+"°";
+    $("engineState").textContent=state.engine?"ACTIF":"ARRÊTÉ";
+    $("sceneNote").textContent=state.altitude>2?"Vol de démonstration · modèle simplifié":state.speed>1?"Roulage de démonstration":"Avion au sol · moteur "+(state.engine?"actif":"arrêté");
+  }
+  const canvas=$("world"),ctx=canvas.getContext("2d");
+  function drawWorld(){
+    const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+    if(canvas.width!==Math.round(rect.width*dpr)||canvas.height!==Math.round(rect.height*dpr)){canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);}
+    const w=rect.width,h=rect.height;ctx.setTransform(dpr,0,0,dpr,0,0);
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#5e9fca");sky.addColorStop(.55,"#c7dce0");sky.addColorStop(.56,"#718d72");sky.addColorStop(1,"#243d36");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    // Nuages décoratifs
+    ctx.fillStyle="rgba(255,255,255,.55)";
+    for(let i=0;i<5;i++){let x=(i*197+60)%w,y=45+(i%3)*37;ctx.beginPath();ctx.ellipse(x,y,38,10,0,0,Math.PI*2);ctx.ellipse(x+22,y-5,24,12,0,0,Math.PI*2);ctx.fill();}
+    // Terrain et piste
+    ctx.fillStyle="#55765b";ctx.beginPath();ctx.moveTo(0,h*.59);ctx.lineTo(w,h*.55);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+    ctx.fillStyle="#777f80";ctx.beginPath();ctx.moveTo(w*.37,h*.60);ctx.lineTo(w*.63,h*.60);ctx.lineTo(w*.82,h);ctx.lineTo(w*.18,h);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#f5f4dc";ctx.lineWidth=2;ctx.setLineDash([18,13]);ctx.beginPath();ctx.moveTo(w*.5,h*.62);ctx.lineTo(w*.5,h);ctx.stroke();ctx.setLineDash([]);
+    // Petites bandes de piste
+    ctx.fillStyle="#f4f1d8";for(let i=0;i<5;i++){ctx.fillRect(w*.44+i*8,h*.68,4,12);}
+    // Cessna stylisé vu de derrière / cockpit aperçu
+    ctx.save();ctx.translate(w*.5,h*.58-Math.min(state.altitude*.015,90));ctx.rotate(-state.roll*Math.PI/180*.15);
+    ctx.fillStyle="#e9eef0";ctx.strokeStyle="#314d5b";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(8,-5);ctx.lineTo(65,13);ctx.lineTo(65,19);ctx.lineTo(8,15);ctx.lineTo(5,39);ctx.lineTo(20,47);ctx.lineTo(20,51);ctx.lineTo(0,47);ctx.lineTo(-20,51);ctx.lineTo(-20,47);ctx.lineTo(-5,39);ctx.lineTo(-8,15);ctx.lineTo(-65,19);ctx.lineTo(-65,13);ctx.lineTo(-8,-5);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#4a839b";ctx.beginPath();ctx.ellipse(0,-18,5,14,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    if(state.camera==="cockpit"){
+      ctx.fillStyle="rgba(4,17,28,.76)";ctx.fillRect(0,h*.78,w,h*.22);
+      ctx.fillStyle="#d7e5ea";ctx.font="12px system-ui";ctx.fillText("APERÇU COCKPIT · instruments consultables dans les pages ci-dessous",16,h*.87);
+      ctx.strokeStyle="#d9e4e9";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(w*.12,h);ctx.lineTo(w*.28,h*.79);ctx.lineTo(w*.72,h*.79);ctx.lineTo(w*.88,h);ctx.stroke();
+    }
+  }
+  function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;if(state.running){physics(dt);render();drawWorld();}requestAnimationFrame(loop);}
+  window.addEventListener("gamepadconnected",()=>{$("gamepadStatus").textContent="Connectée";});
+  window.addEventListener("gamepaddisconnected",()=>{$("gamepadStatus").textContent="Non détectée";});
+  window.addEventListener("resize",drawWorld);
+  if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  reset();requestAnimationFrame(loop);
 })();
 </script>
 </body>
