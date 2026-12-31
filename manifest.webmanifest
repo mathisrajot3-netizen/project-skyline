@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#071321",
-  "theme_color": "#071321",
   "orientation": "any",
-  "icons": []
+  "background_color": "#071522",
+  "theme_color": "#071522",
+  "description": "Prototype de simulateur de vol 3D"
 }
