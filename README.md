@@ -1,20 +1,20 @@
-# PROJECT SKYLINE — Foundation 0.5
+# PROJECT SKYLINE — C172 Prototype 0.6
 
-## Installation
-Décompressez l'archive et placez `index.html`, `manifest.webmanifest` et `sw.js` à la racine du dépôt GitHub Pages. Publiez puis ouvrez le site en HTTPS. Three.js est chargé depuis jsDelivr : une connexion internet est requise au premier chargement.
+## Mise en ligne
+Remplacer les fichiers du dépôt GitHub Pages par `index.html`, `manifest.webmanifest` et `sw.js` à la racine. Le navigateur doit être connecté pour charger Three.js depuis jsDelivr.
 
-## Contrôles
-- DualShock 4 : stick gauche = roulis/tangage; L2 diminue la puissance; R2 augmente la puissance.
-- Démarrage/arrêt moteur : toucher Triangle puis Carré dans cet ordre.
-- Clavier : flèches ou WASD pour les axes; Q/E pour puissance; espace pour frein.
-- Interface tactile : instruments, caméra, reset; aucun joystick tactile de pilotage.
+## Commandes
+- DualShock 4 : stick gauche = roulis/tangage; stick droit horizontal = direction au sol; L2/R2 = puissance; bouton Rond = frein de parking.
+- Démarrage/arrêt : appuyer brièvement sur Triangle puis Carré.
+- Clavier : flèches/WASD pour axes; Q/E pour puissance.
+- Interface tactile : ouvrir les instruments, changer la caméra et réinitialiser.
 
-## Contenu
-- Scène Three.js construite à neuf.
-- Cessna 172 stylisé en 3D, piste, taxiway, apron, bâtiments et végétation placée hors de la zone de piste.
-- Départ stationné, moteur arrêté, vitesse et puissance nulles.
-- Deux réglages de sensibilité (débutant/réaliste), pages Vol/Nav/Systèmes, vue extérieure et vue cockpit d'aperçu.
-- Indication de décrochage et écran de fin de vol non graphique.
+## Ce qui a changé
+- Modèle C172 reconstruit avec proportions de référence approximatives, ailes hautes, jambes de train, haubans, cabine vitrée, tableau de bord analogique et sièges.
+- Caméra cockpit repositionnée vers l'avant à hauteur des yeux; extérieur en caméra de poursuite.
+- Commandes filtrées et plus progressives, direction au sol séparée, frein de parking, modèle de vol de jeu avec inertie verticale et avertissement de décrochage.
+- Végétation exclue de la piste, du taxiway, du parking et de l'approche proche.
+- Interface réduite et instruments sur panneau séparé.
 
-## Limites honnêtes
-Ceci est une nouvelle fondation de prototype, pas un simulateur certifié ni une reproduction de Microsoft Flight Simulator ou FlightRadar. Le C172 est un modèle géométrique stylisé, le cockpit est rudimentaire, les performances de vol sont simplifiées et les données de navigation sont fictives. Les combinaisons de boutons et gâchettes dépendent du mapping Gamepad API du navigateur et doivent être testées sur la manette réelle. Le projet n'a pas été testé sur tous les téléphones et navigateurs.
+## Limites
+Ce n'est pas encore un modèle 3D photoréaliste ni un modèle aérodynamique exact. Le C172 est recréé par géométrie procédurale, sans maillage professionnel texturé. La simulation est un modèle de jeu expérimental et ne doit pas servir à apprendre ou pratiquer le pilotage réel. Les axes et gâchettes Gamepad API peuvent varier selon le navigateur et la manette; tester sur l'appareil réel.

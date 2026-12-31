@@ -1,11 +1,11 @@
 {
-  "name": "PROJECT SKYLINE — Flight Simulator",
+  "name": "PROJECT SKYLINE — C172",
   "short_name": "SKYLINE",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#071522",
-  "theme_color": "#071522",
-  "description": "Prototype de simulateur de vol 3D"
+  "background_color": "#081725",
+  "theme_color": "#081725",
+  "description": "Prototype 3D de vol Cessna 172"
 }
