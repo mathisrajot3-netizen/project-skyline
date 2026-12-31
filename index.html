@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071321">
+  <meta name="description" content="PROJECT SKYLINE — prototype de simulateur de vol 3D">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>PROJECT SKYLINE — Flight Sim</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#071321; color:#eef6ff; }
+    #scene { position:fixed; inset:0; width:100%; height:100%; display:block; }
+    .hud { position:fixed; inset:0; pointer-events:none; padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); }
+    .top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .brand { background:#071321cc; border:1px solid #ffffff24; border-radius:12px; padding:9px 12px; backdrop-filter: blur(8px); }
+    .brand strong { display:block; letter-spacing:.12em; font-size:12px; }
+    .brand small { color:#9db5ca; font-size:10px; }
+    .readouts { text-align:right; background:#071321cc; border:1px solid #ffffff24; border-radius:12px; padding:8px 11px; font:12px/1.6 ui-monospace, monospace; backdrop-filter: blur(8px); }
+    .controls { pointer-events:auto; position:fixed; left:12px; right:12px; bottom:max(14px, env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:end; gap:10px; }
+    .cluster { display:flex; gap:8px; align-items:end; }
+    button { color:#eff7ff; background:#0b2035dc; border:1px solid #8bb9d855; border-radius:12px; padding:11px 13px; font-weight:650; font-size:12px; box-shadow:0 5px 20px #0005; touch-action:manipulation; }
+    button:active, button.active { background:#1b5b82; border-color:#9bdcff; }
+    .stick { width:116px; height:116px; border-radius:50%; border:1px solid #a9d8f755; background:#07132199; position:relative; touch-action:none; }
+    .nub { position:absolute; width:38px; height:38px; border-radius:50%; background:#9bdcffaa; border:2px solid #e6f8ff; left:39px; top:39px; box-shadow:0 0 18px #65caff77; }
+    .hint { position:fixed; left:50%; top:75px; transform:translateX(-50%); background:#071321bb; border:1px solid #ffffff24; border-radius:10px; padding:7px 10px; color:#c6d9e8; font-size:11px; white-space:nowrap; }
+    .status { position:fixed; left:50%; bottom:145px; transform:translateX(-50%); font-size:11px; color:#d5e8f7; background:#071321aa; padding:6px 9px; border-radius:8px; white-space:nowrap; }
+    @media (min-width:800px) { .controls { max-width:900px; margin:auto; } .stick { width:130px;height:130px; } .nub {left:45px;top:45px;} }
+  </style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="hud">
+  <div class="top">
+    <div class="brand"><strong>PROJECT SKYLINE</strong><small>FLIGHT SIM • PROTOTYPE 0.1</small></div>
+    <div class="readouts">
+      <div>IAS <span id="ias">000</span> kt</div>
+      <div>ALT <span id="alt">0000</span> ft</div>
+      <div>HDG <span id="hdg">000</span>°</div>
+      <div>THR <span id="thr">45</span>%</div>
+    </div>
+  </div>
+  <div class="hint">Prototype de vol • vue extérieure</div>
+</div>
+<div class="controls">
+  <div class="cluster">
+    <div class="stick" id="stick" aria-label="Commande de pilotage"><div class="nub" id="nub"></div></div>
+  </div>
+  <div class="cluster">
+    <button id="cam">VUE COCKPIT</button>
+    <button id="throttle">PUISSANCE +</button>
+    <button id="reset">REINITIALISER</button>
+  </div>
+</div>
+<div class="status" id="status">Manette : recherche… • Joystick tactile : tangage / roulis</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+(() => {
+  const status = document.getElementById('status');
+  if (!window.THREE) { status.textContent = "Three.js indisponible : vérifie la connexion internet."; return; }
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87b9d8);
+  scene.fog = new THREE.Fog(0x87b9d8, 650, 2600);
+  const camera = new THREE.PerspectiveCamera(68, innerWidth/innerHeight, .1, 5000);
+  const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('scene'), antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  scene.add(new THREE.HemisphereLight(0xd8efff, 0x536b42, 2.0));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-300,500,200); scene.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000,6000), new THREE.MeshStandardMaterial({color:0x557c4c, roughness:1}));
+  ground.rotation.x = -Math.PI/2; ground.position.y=-15; scene.add(ground);
+  // Runway and simple airport markings
+  const runway = new THREE.Mesh(new THREE.BoxGeometry(90,1,1600), new THREE.MeshStandardMaterial({color:0x303940, roughness:.95}));
+  runway.position.set(0,-14,0); scene.add(runway);
+  const stripeMat = new THREE.MeshBasicMaterial({color:0xf4f4e9});
+  for(let z=-700; z<780; z+=100){
+    const s = new THREE.Mesh(new THREE.BoxGeometry(2,.5,45), stripeMat); s.position.set(0,-13.3,z); scene.add(s);
+  }
+  for(const x of [-35,35]){
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(1,.5,1500), stripeMat); edge.position.set(x,-13.3,0); scene.add(edge);
+  }
+  // Distant low-poly hills
+  for(let i=0;i<38;i++){
+    const a=i/38*Math.PI*2, r=1100+(i%4)*120;
+    const h=90+(i%5)*28;
+    const hill=new THREE.Mesh(new THREE.ConeGeometry(130,h,5),new THREE.MeshStandardMaterial({color: i%2?0x668b5c:0x78966a}));
+    hill.position.set(Math.cos(a)*r,h/2-15,Math.sin(a)*r); scene.add(hill);
+  }
+  // Aircraft: stylized single-engine trainer, built from simple 3D meshes
+  const aircraft = new THREE.Group(); scene.add(aircraft);
+  const white = new THREE.MeshStandardMaterial({color:0xe9edf0, metalness:.18, roughness:.45});
+  const blue = new THREE.MeshStandardMaterial({color:0x1e5d91, metalness:.25, roughness:.4});
+  const dark = new THREE.MeshStandardMaterial({color:0x17232c, roughness:.5});
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.35,15,12),white);
+  fus.rotation.x=Math.PI/2; aircraft.add(fus);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.05,3,12),blue); nose.rotation.x=-Math.PI/2; nose.position.z=-9; aircraft.add(nose);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(27,.32,4.2),blue); wing.position.y=.2; aircraft.add(wing);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(9,.22,2.1),white); tail.position.set(0,.35,6.1); aircraft.add(tail);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(.25,3,2.2),blue); fin.position.set(0,1.55,6.2); aircraft.add(fin);
+  const prop = new THREE.Group(); prop.position.z=-10.3; aircraft.add(prop);
+  for(let i=0;i<2;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.22,4.2,.18),dark); blade.rotation.z=i*Math.PI/2; prop.add(blade);}
+  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(2.2,1.5,3.3),new THREE.MeshStandardMaterial({color:0x18394d, transparent:true, opacity:.72, metalness:.3, roughness:.15}));
+  cockpit.position.set(0,1.15,-1.7); aircraft.add(cockpit);
+  aircraft.position.set(0,65,260);
+
+  // Small cloud puffs
+  const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:.75});
+  for(let i=0;i<22;i++){
+    const g=new THREE.Group(); const x=(Math.random()-.5)*1800, y=180+Math.random()*180, z=(Math.random()-.5)*1800;
+    for(let j=0;j<5;j++){const p=new THREE.Mesh(new THREE.SphereGeometry(22+Math.random()*18,8,6),cloudMat);p.position.set((Math.random()-.5)*70,(Math.random()-.5)*25,(Math.random()-.5)*70);g.add(p);}
+    g.position.set(x,y,z);scene.add(g);
+  }
+
+  let pitch=0, roll=0, heading=0, throttle=45, speed=95, altitude=65, cockpitView=false;
+  let inputX=0,inputY=0;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const stick=document.getElementById('stick'), nub=document.getElementById('nub');
+  let pointer=null;
+  function setStick(e){
+    const r=stick.getBoundingClientRect(), dx=e.clientX-(r.left+r.width/2), dy=e.clientY-(r.top+r.height/2);
+    const max=r.width*.36, len=Math.hypot(dx,dy), k=Math.min(1,max/(len||1));
+    inputX=clamp(dx*k/max,-1,1); inputY=clamp(dy*k/max,-1,1);
+    nub.style.transform=`translate(${inputX*max}px,${inputY*max}px)`;
+  }
+  stick.addEventListener('pointerdown',e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);setStick(e)});
+  stick.addEventListener('pointermove',e=>{if(pointer===e.pointerId)setStick(e)});
+  function release(){pointer=null;inputX=0;inputY=0;nub.style.transform='translate(0,0)'}
+  stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);
+  document.getElementById('cam').onclick=()=>{cockpitView=!cockpitView;document.getElementById('cam').textContent=cockpitView?'VUE EXTERIEURE':'VUE COCKPIT'};
+  document.getElementById('throttle').onclick=()=>throttle=clamp(throttle+5,0,100);
+  document.getElementById('reset').onclick=()=>{pitch=roll=heading=0;throttle=45;altitude=65;aircraft.position.set(0,65,260);};
+  function gamepad(){
+    const pads=navigator.getGamepads?navigator.getGamepads():[];
+    const p=[...pads].find(Boolean);
+    if(p){
+      inputX=p.axes[0]||0; inputY=p.axes[1]||0;
+      if(p.buttons[7]?.pressed) throttle=clamp(throttle+0.35,0,100);
+      if(p.buttons[6]?.pressed) throttle=clamp(throttle-0.35,0,100);
+      status.textContent="Manette détectée • stick gauche : pilotage • gâchettes : puissance";
+    } else status.textContent="Manette non détectée • connecte la DualShock 4 en Bluetooth";
+  }
+  let last=performance.now();
+  function animate(now){
+    requestAnimationFrame(animate);
+    const dt=Math.min((now-last)/1000,.04);last=now; gamepad();
+    roll += (inputX*.85-roll)*Math.min(1,dt*2.7);
+    pitch += (-inputY*.55-pitch)*Math.min(1,dt*2.2);
+    heading += roll*dt*.22;
+    speed += ((throttle/100*180+35)-speed)*dt*.12;
+    altitude += pitch*speed*dt*.22;
+    altitude=clamp(altitude,8,12000);
+    aircraft.rotation.set(pitch,heading, -roll,'YXZ');
+    aircraft.position.y=altitude;
+    aircraft.position.x+=Math.sin(heading)*speed*dt*.8;
+    aircraft.position.z-=Math.cos(heading)*speed*dt*.8;
+    prop.rotation.z+=dt*(8+throttle*.3);
+    if(cockpitView){
+      camera.position.copy(aircraft.position).add(new THREE.Vector3(0,2.2,1.3).applyEuler(aircraft.rotation));
+      camera.quaternion.copy(aircraft.quaternion);
+      camera.rotateX(-.08);
+    } else {
+      const offset=new THREE.Vector3(0,9,29).applyEuler(aircraft.rotation);
+      camera.position.copy(aircraft.position).add(offset);
+      camera.lookAt(aircraft.position);
+    }
+    document.getElementById('ias').textContent=String(Math.round(speed)).padStart(3,'0');
+    document.getElementById('alt').textContent=String(Math.round(altitude*32.8)).padStart(4,'0');
+    document.getElementById('hdg').textContent=String((Math.round(heading*180/Math.PI)+360)%360).padStart(3,'0');
+    document.getElementById('thr').textContent=Math.round(throttle);
+    renderer.render(scene,camera);
+  }
+  requestAnimationFrame(animate);
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
