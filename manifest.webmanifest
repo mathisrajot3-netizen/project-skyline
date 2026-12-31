@@ -1,12 +1,11 @@
 {
   "name": "PROJECT SKYLINE — Flight Simulator",
   "short_name": "SKYLINE",
-  "description": "Prototype de simulateur de vol PROJECT SKYLINE",
+  "description": "Prototype 3D de simulateur de vol PROJECT SKYLINE",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#071522",
-  "theme_color": "#071522",
   "orientation": "any",
-  "icons": []
+  "background_color": "#071321",
+  "theme_color": "#071321"
 }
